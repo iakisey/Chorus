@@ -82,6 +82,8 @@ function getTypeIcon(action: string) {
       return { Icon: Send, color: "text-blue-500" };
     case "task_status_changed":
       return { Icon: RefreshCw, color: "text-blue-500" };
+    case "agent_checkin":
+      return { Icon: UserCheck, color: "text-emerald-600" };
     default:
       return { Icon: Send, color: "text-muted-foreground" };
   }
@@ -122,13 +124,15 @@ function getEntityPath(notification: Notification): string {
       return `${base}/proposals/${entityUuid}`;
     case "document":
       return `${base}/documents/${entityUuid}`;
+    case "agent":
+      return `/settings`;
     default:
       return base;
   }
 }
 
 // Internal notification actions that should not be displayed in the popup
-const HIDDEN_ACTIONS = new Set(["agent_checkin"]);
+const HIDDEN_ACTIONS = new Set<string>([]);
 
 function filterDisplayable(notifications: Notification[]) {
   return notifications.filter((n) => !HIDDEN_ACTIONS.has(n.action));

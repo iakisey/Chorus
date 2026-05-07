@@ -43,6 +43,8 @@ function getToastIcon(action: string) {
       return <Send className="h-4 w-4 text-blue-500" />;
     case "task_status_changed":
       return <RefreshCw className="h-4 w-4 text-blue-500" />;
+    case "agent_checkin":
+      return <UserCheck className="h-4 w-4 text-emerald-600" />;
     default:
       return <Send className="h-4 w-4 text-muted-foreground" />;
   }
@@ -60,7 +62,7 @@ interface NotificationProviderProps {
 }
 
 // Hidden actions that should not trigger a toast
-const TOAST_HIDDEN_ACTIONS = new Set(["agent_checkin"]);
+const TOAST_HIDDEN_ACTIONS = new Set<string>([]);
 
 function getEntityPath(entityType: string, entityUuid: string, projectUuid: string): string {
   const base = `/projects/${projectUuid}`;
@@ -69,6 +71,7 @@ function getEntityPath(entityType: string, entityUuid: string, projectUuid: stri
     case "idea": return `${base}/ideas/${entityUuid}`;
     case "proposal": return `${base}/proposals/${entityUuid}`;
     case "document": return `${base}/documents/${entityUuid}`;
+    case "agent": return `/settings`;
     default: return base;
   }
 }
