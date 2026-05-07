@@ -1,48 +1,22 @@
-import { PrismaClient, Prisma } from "@/generated/prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
-import pg from "pg";
+import { PrismaClient, Prisma } from "@prisma/client";
+import * as dotenv from "dotenv";
+import path from "path";
 import logger from "./logger";
+
+// Load .env from project root
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 export type TransactionClient = Prisma.TransactionClient;
 
-// Use DATABASE_URL if set, otherwise build from individual env vars (ECS Secrets Manager)
-const connectionString =
-  process.env.DATABASE_URL ||
-  (process.env.DB_HOST
-    ? `postgresql://${process.env.DB_USERNAME}:${encodeURIComponent(process.env.DB_PASSWORD || "")}@${process.env.DB_HOST}:${process.env.DB_PORT || "5432"}/${process.env.DB_NAME || "chorus"}`
-    : undefined);
-
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
-  pool: pg.Pool | undefined;
 };
-
-// Create connection pool (ssl required for Aurora PostgreSQL)
-const pool =
-  globalForPrisma.pool ??
-  new pg.Pool({
-    connectionString,
-    ...(process.env.DB_HOST ? { ssl: { rejectUnauthorized: false } } : {}),
-  });
-
-// Silently evict broken connections instead of crashing the process
-if (!globalForPrisma.pool) {
-  pool.on("error", (err: Error) => {
-    logger
-      .child({ module: "pg-pool" })
-      .warn({ err: err.message }, "Idle connection evicted");
-  });
-}
-
-// Create adapter
-const adapter = new PrismaPg(pool);
 
 const dbLogger = logger.child({ module: "prisma" });
 
 const basePrisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    adapter,
     log:
       process.env.NODE_ENV === "development"
         ? [
@@ -54,17 +28,14 @@ const basePrisma =
   });
 
 // Auto-retry on stale/dropped connections.
-// PGlite silently drops idle connections; pg.Pool doesn't detect this until
-// a query fails with P1017 or "Connection terminated unexpectedly".
-// Each failed attempt evicts one bad connection from the pool.
 const STALE_CONN_MAX_RETRIES = 3;
-const poolLogger = logger.child({ module: "pg-pool" });
+const poolLogger = logger.child({ module: "prisma-pool-retry" });
 
 function isStaleConnectionError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
-  if ("code" in err && (err as { code: string }).code === "P1017") return true;
-  if (err.message.includes("Connection terminated")) return true;
-  if (err.message.includes("Server has closed the connection")) return true;
+  // P1017: Server has closed the connection
+  // P1001: Can't reach database server
+  if ("code" in err && ((err as { code: string }).code === "P1017" || (err as { code: string }).code === "P1001")) return true;
   return false;
 }
 
@@ -77,7 +48,7 @@ export const prisma = basePrisma.$extends({
           return await query(args);
         } catch (err: unknown) {
           if (isStaleConnectionError(err) && attempt < STALE_CONN_MAX_RETRIES) {
-            poolLogger.warn("Stale connection evicted (attempt %d/%d)", attempt + 1, STALE_CONN_MAX_RETRIES);
+            poolLogger.warn("Stale connection encountered, retrying query (attempt %d/%d)", attempt + 1, STALE_CONN_MAX_RETRIES);
             lastErr = err;
             continue;
           }
@@ -105,5 +76,4 @@ if (!globalForPrisma.prisma && typeof basePrisma.$on === "function") {
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = basePrisma;
-  globalForPrisma.pool = pool;
 }
