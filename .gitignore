@@ -70,3 +70,7 @@ packages/chorus-cdk/lib/*.d.ts
 
 #demo
 dev-story-demo/
+# Supervisor local installation
+supervisor/venv/
+supervisor/logs/
+supervisor/run/

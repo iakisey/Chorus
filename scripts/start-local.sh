@@ -66,6 +66,13 @@ else
   echo "Using cached production build. Run 'pnpm rebuild:local' to force rebuild."
 fi
 
+# 4.5 Ensure standalone assets are present
+echo "Preparing standalone assets..."
+mkdir -p .next/standalone/public
+mkdir -p .next/standalone/.next/static
+cp -r public/* .next/standalone/public/ 2>/dev/null || true
+cp -r .next/static/* .next/standalone/.next/static/ 2>/dev/null || true
+
 # 5. Start production server (no Redis — falls back to in-memory EventBus)
 echo ""
 echo "Starting Chorus (production mode)..."
@@ -73,4 +80,4 @@ echo "  Database: PGlite (embedded, data in ${PGLITE_DIR}/)"
 echo "  Redis:    disabled (in-memory EventBus)"
 echo "  URL:      http://localhost:${PORT}"
 echo ""
-DATABASE_URL="${DATABASE_URL}" REDIS_URL="" PORT="${PORT}" pnpm start
+DATABASE_URL="${DATABASE_URL}" REDIS_URL="" PORT="${PORT}" node .next/standalone/server.js

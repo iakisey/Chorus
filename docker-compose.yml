@@ -34,13 +34,13 @@ services:
       retries: 5
 
   db:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     environment:
       POSTGRES_USER: chorus
       POSTGRES_PASSWORD: chorus
       POSTGRES_DB: chorus
     ports:
-      - "5433:5432"
+      - "5432:5432"
     volumes:
       - chorus-data:/var/lib/postgresql/data
     healthcheck:
