@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { authFetch, logout as authLogout, clearUserManager } from "@/lib/auth-client";
 import { PixelCanvasWidget } from "@/components/pixel-canvas-widget";
+import { GlobalTerminalWidget } from "@/components/global-terminal-widget";
+import { GlobalSupervisorWidget } from "@/components/global-supervisor-widget";
 import { RealtimeProvider } from "@/contexts/realtime-context";
 import { NotificationProvider } from "@/contexts/notification-context";
 import { NotificationBell } from "@/components/notification-bell";
@@ -502,20 +504,36 @@ export default function DashboardLayout({
 
       {/* Main Content - add top padding on mobile for the fixed header (now ~110px with search) */}
       {/* SSE: project pages get project-scoped events, /projects and /project-groups get company-wide, /settings gets none */}
+      {/* Main Content */}
+      {/* SSE: project pages get project-scoped events, /projects and /project-groups get company-wide, /settings gets none */}
       {isProjectContext && currentProjectUuid ? (
         <RealtimeProvider projectUuid={currentProjectUuid}>
-          <main className="flex-1 flex flex-col overflow-auto pt-14 md:pt-0"><div className={`mx-auto w-full flex-1 flex flex-col ${isFullWidthPage ? "" : "max-w-[1200px]"}`}><PageTransition>{children}</PageTransition></div></main>
+          {/* All other pages */}
+          <main
+            className="flex-1 flex flex-col overflow-auto pt-14 md:pt-0"
+          >
+            <div className={`mx-auto w-full flex-1 flex flex-col ${isFullWidthPage ? "" : "max-w-[1200px]"}`}>
+              <PageTransition>{children}</PageTransition>
+            </div>
+          </main>
           <PixelCanvasWidget
             projectUuid={currentProjectUuid}
             projectName={currentProject?.name || ""}
           />
+          <GlobalTerminalWidget />
+          <GlobalSupervisorWidget />
         </RealtimeProvider>
       ) : pathname === "/projects" || pathname.startsWith("/project-groups") ? (
         <RealtimeProvider>
           <main className="flex-1 flex flex-col overflow-auto pt-14 md:pt-0"><div className={`mx-auto w-full flex-1 flex flex-col ${isFullWidthPage ? "" : "max-w-[1200px]"}`}><PageTransition>{children}</PageTransition></div></main>
+          <GlobalTerminalWidget />
+          <GlobalSupervisorWidget />
         </RealtimeProvider>
       ) : (
-        <main className="flex-1 flex flex-col overflow-auto pt-14 md:pt-0"><div className={`mx-auto w-full flex-1 flex flex-col ${isFullWidthPage ? "" : "max-w-[1200px]"}`}><PageTransition>{children}</PageTransition></div></main>
+        <>
+          <main className="flex-1 flex flex-col overflow-auto pt-14 md:pt-0"><div className={`mx-auto w-full flex-1 flex flex-col ${isFullWidthPage ? "" : "max-w-[1200px]"}`}><PageTransition>{children}</PageTransition></div></main>
+          <GlobalSupervisorWidget />
+        </>
       )}
     </div>
     <Toaster position={isMobile ? "top-center" : "top-right"} closeButton={!isMobile} />
